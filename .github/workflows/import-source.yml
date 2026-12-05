@@ -15,7 +15,7 @@ jobs:
   import-and-build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout this empty repository
+      - name: Checkout this repository
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
@@ -24,7 +24,7 @@ jobs:
         run: |
           git clone --no-checkout https://github.com/Leadaxe/LxBox.git /tmp/lxbox-source
           git -C /tmp/lxbox-source checkout 53d57f7c1d8f8006ebecb323f9ae2f59f746aff6
-          rsync -a --exclude='.git' /tmp/lxbox-source/ "$GITHUB_WORKSPACE/"
+          rsync -a --exclude='.git' --exclude='.github/workflows/' /tmp/lxbox-source/ "$GITHUB_WORKSPACE/"
 
       - name: Commit clean source into this repository
         run: |
