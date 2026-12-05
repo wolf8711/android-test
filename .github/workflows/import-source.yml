@@ -1,0 +1,40 @@
+name: Import clean Android source and start demo build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/import-source.yml"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  import-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout this empty repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Download the pinned clean source
+        run: |
+          git clone --no-checkout https://github.com/Leadaxe/LxBox.git /tmp/lxbox-source
+          git -C /tmp/lxbox-source checkout 53d57f7c1d8f8006ebecb323f9ae2f59f746aff6
+          rsync -a --exclude='.git' /tmp/lxbox-source/ "$GITHUB_WORKSPACE/"
+
+      - name: Commit clean source into this repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Import clean Android source snapshot v2.26.2"
+          git push origin HEAD:main
+
+      - name: Start ARM64 demo APK build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run ci.yml --ref main -f run_mode=build-fast -f abi=arm64-v8a
