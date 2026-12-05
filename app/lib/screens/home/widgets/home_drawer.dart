@@ -40,8 +40,7 @@ class HomeDrawer extends StatelessWidget {
     return Drawer(
       child: SafeArea(
         child: ListView(
-          // bottom-inset: handled — Drawer is wrapped in SafeArea.
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 20),
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 20), // bottom-inset: handled — Drawer is wrapped in SafeArea.
           children: [
             Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
