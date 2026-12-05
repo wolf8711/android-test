@@ -64,9 +64,8 @@ class HomeDrawer extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          // l10n-exempt: VPN is a standard technical acronym.
                           Text(
-                            'VPN',
+                            'VPN', // l10n-exempt: standard technical acronym
                             style: Theme.of(context).textTheme.titleLarge?.copyWith(
                                   fontWeight: FontWeight.w800,
                                 ),
