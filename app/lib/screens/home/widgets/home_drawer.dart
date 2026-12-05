@@ -72,7 +72,7 @@ class HomeDrawer extends StatelessWidget {
                           ),
                           const SizedBox(height: 3),
                           Text(
-                            getLocalText.s("Connection and server management"),
+                            getLocalText.s("Connect"),
                             style: Theme.of(context).textTheme.bodySmall,
                           ),
                         ],

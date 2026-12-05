@@ -1229,7 +1229,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
                 NavigationDestination(
                   icon: const Icon(Icons.home_outlined),
                   selectedIcon: const Icon(Icons.home_rounded),
-                  label: getLocalText.s("Home"),
+                  label: getLocalText.s("Connect"),
                 ),
                 NavigationDestination(
                   icon: const Icon(Icons.dns_outlined),
