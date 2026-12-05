@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 
 import '../config/route_config.dart';
 import '../vpn/box_vpn_client.dart';
+import '../vpn/vpn_lifecycle_queue.dart';
 import '../vpn/cc_channel.dart';
 import '../config/config_parse.dart';
 import '../models/direction.dart' show UrltestMode;
@@ -126,6 +127,10 @@ class HomeController extends ChangeNotifier
   /// «Bad state: cannot notify listeners after dispose» на hot-reload /
   /// быстрой навигации.
   bool _disposed = false;
+
+  /// All Dart-originated tunnel lifecycle commands share one FIFO lane.
+  /// This prevents Start/Stop/Reconnect requests from racing each other.
+  final VpnLifecycleQueue _vpnLifecycleQueue = VpnLifecycleQueue();
 
   /// §515 — поколение Workspaces, в котором создан контроллер.
   final int _bornGeneration = WorkspaceController.I.generation;
@@ -1129,7 +1134,9 @@ class HomeController extends ChangeNotifier
     }
     final c = Completer<String?>();
     _startOutcome = c;
-    final r = await _vpn.startVpnHeadless();
+    // Serialize the native request only; verdict waiting stays outside the lane
+    // so a user Stop can still cancel a slow or stalled headless start.
+    final r = await _vpnLifecycleQueue.run(() => _vpn.startVpnHeadless());
     if (!r.started) {
       // Сервис не стартовал — вердикта ядра нет. Пустая строка = unavailable
       // (как needsConsent): не подставляем stale lastError прошлого старта.
@@ -1161,7 +1168,17 @@ class HomeController extends ChangeNotifier
     return ok;
   }
 
-  Future<void> start() async {
+  /// Start is serialized with Stop and Reconnect. A queued start re-checks
+  /// tunnel state when it reaches the lane, so a preceding command wins.
+  Future<void> start() => _vpnLifecycleQueue.run(_startQueued);
+
+  Future<void> _startQueued() async {
+    if (_disposed) return;
+    if (_state.tunnel == TunnelStatus.connected ||
+        _state.tunnel == TunnelStatus.connecting) {
+      _addDebug(DebugSource.app, '[vpn] duplicate start ignored; tunnel is already active');
+      return;
+    }
     _emit(_state.copyWith(busy: true, lastError: null));
     try {
       final ok = await _startInternal();
@@ -1176,7 +1193,11 @@ class HomeController extends ChangeNotifier
     }
   }
 
-  Future<void> stop() async {
+  /// Stop enters the same FIFO lane as Start/Reconnect; it cannot overlap
+  /// a native start request or another teardown.
+  Future<void> stop() => _vpnLifecycleQueue.run(_stopQueued);
+
+  Future<void> _stopQueued() async {
     // Фича 478, ревью после v2.25.1 (M2): любой Stop — жест «туннель не
     // нужен», и идущий прогон страховки он гасит так же, как кнопка Start в
     // фазе тихого цикла. Иначе автомат доводил цикл до чистого `check` и
@@ -1392,11 +1413,14 @@ class HomeController extends ChangeNotifier
   /// UI не дал повторно нажать.
   ///
   /// Если туннель уже down — просто делегируем в `start()`.
-  Future<void> reconnect() async {
+  Future<void> reconnect() => _vpnLifecycleQueue.run(_reconnectQueued);
+
+  Future<void> _reconnectQueued() async {
+    if (_disposed) return;
     final wasUp = _state.tunnel == TunnelStatus.connected ||
         _state.tunnel == TunnelStatus.connecting;
     if (!wasUp) {
-      await start();
+      await _startQueued();
       return;
     }
     _emit(_state.copyWith(busy: true, lastError: null));
