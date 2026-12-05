@@ -1203,6 +1203,51 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver, Ti
               subController: _subController,
               autoUpdater: _autoUpdater,
             ),
+            bottomNavigationBar: NavigationBar(
+              height: 68,
+              selectedIndex: 0,
+              labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+              onDestinationSelected: (index) {
+                if (index == 0) return;
+                final Widget destination = switch (index) {
+                  1 => SubscriptionsScreen(
+                      subController: _subController,
+                      homeController: _controller,
+                      autoUpdater: _autoUpdater,
+                    ),
+                  2 => RoutingScreen(
+                      subController: _subController,
+                      homeController: _controller,
+                    ),
+                  _ => const AppSettingsScreen(),
+                };
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => destination),
+                );
+              },
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.home_outlined),
+                  selectedIcon: const Icon(Icons.home_rounded),
+                  label: getLocalText.s("Home"),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.dns_outlined),
+                  selectedIcon: const Icon(Icons.dns_rounded),
+                  label: getLocalText.s("Servers"),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.alt_route_outlined),
+                  selectedIcon: const Icon(Icons.alt_route_rounded),
+                  label: getLocalText.s("Routing"),
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.settings_outlined),
+                  selectedIcon: const Icon(Icons.settings_rounded),
+                  label: getLocalText.s("App Settings"),
+                ),
+              ],
+            ),
             body: SafeArea(
               top: compact,
               bottom: false,
